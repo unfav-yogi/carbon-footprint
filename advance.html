@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Footprint Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fff4;
+            color: #1a202c;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary {
+            background-color: #047857;
+            color: white;
+            font-weight: 600;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .btn-primary:hover {
+            background-color: #059669;
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background-color: #1e3a8a;
+            color: white;
+            font-weight: 600;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .btn-secondary:hover {
+            background-color: #104e8d;
+            transform: translateY(-1px);
+        }
+        .input-field, .select-field {
+            border: 2px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+        .input-field:focus, .select-field:focus {
+            outline: none;
+            border-color: #059669;
+        }
+        .tab-button {
+            border-radius: 0.5rem 0.5rem 0 0;
+            padding: 0.75rem 1.25rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .tab-button.active {
+            background-color: white;
+            color: #047857;
+            border-bottom: 2px solid #047857;
+        }
+        .tab-button:not(.active):hover {
+            background-color: #f7fafc;
+        }
+        .sub-tab-button {
+            border-radius: 0.375rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .sub-tab-button.active {
+            background-color: #059669;
+            color: white;
+        }
+        .sub-tab-button:not(.active):hover {
+            background-color: #e6fffa;
+        }
+        .analysis-tool-button {
+            padding: 0.75rem 1rem; /* Slightly larger vertical padding for better feel */
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            width: 100%; /* Ensure they take full width in the stack */
+            text-align: left; /* Align text left for better readability in stack */
+        }
+        .analysis-tool-button.active {
+            background-color: #047857;
+            color: white;
+        }
+        .analysis-tool-button:not(.active):hover {
+            background-color: #e6fffa;
+        }
+        .simple-bar-container {
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            background-color: #f3f4f6;
+            margin-top: 5px;
+        }
+        .simple-bar {
+            height: 100%;
+            transition: width 0.5s ease-out;
+        }
+        /* Specific styles for highlited suggestions */
+        .suggestion-list p {
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: flex-start;
+        }
+        .suggestion-list .fa-award {
+            font-size: 1.1rem;
+        }
+        .suggestion-list .fa-lightbulb, .suggestion-list .fa-exclamation-triangle, .suggestion-list .fa-check-circle, .suggestion-list .fa-car, .suggestion-list .fa-utensils {
+            margin-right: 0.75rem;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="text-center mb-6">
+            <h1 class="text-4xl font-extrabold text-emerald-800">Carbon Footprint Tracker 🌿</h1>
+            <p class="text-lg text-gray-600 mt-1">Measure, Understand, Reduce.</p>
+        </header>
+
+        <nav id="main-nav" class="mb-6 hidden">
+            <div class="flex flex-wrap justify-center border-b border-gray-200">
+                <button class="tab-button active" data-view="new-entry"><i class="fas fa-edit mr-2"></i> New Entry</button>
+                <button class="tab-button" data-view="history"><i class="fas fa-chart-bar mr-2"></i> History</button>
+                <button class="tab-button" data-view="dashboard"><i class="fas fa-tachometer-alt mr-2"></i> Dashboard</button>
+                <button class="tab-button" data-view="summary-page"><i class="fas fa-eye mr-2"></i> Latest Summary</button>
+                <button class="tab-button" data-view="roadmap"><i class="fas fa-route mr-2"></i> Roadmap</button>
+                <button class="tab-button" data-view="impact"><i class="fas fa-globe-americas mr-2"></i> Global Impact</button>
+                <button class="tab-button" data-view="about"><i class="fas fa-info-circle mr-2"></i> About/Calc</button>
+                <!-- Logout button sends user back to the login view -->
+                <button id="logout-btn" class="tab-button text-red-600 hover:text-red-800"><i class="fas fa-sign-out-alt mr-2"></i> Logout</button>
+            </div>
+        </nav>
+
+
+        <div id="login-view" class="max-w-md mx-auto card p-8 my-10 text-center">
+            <h2 class="text-3xl font-bold text-emerald-700 mb-4">Welcome!</h2>
+            <p class="text-gray-600 mb-6">Enter your phone number to load or start your tracker.</p>
+            
+            <div class="space-y-4">
+                <!-- Phone Number Input Group with Country Code -->
+                <div class="flex space-x-2">
+                    <select id="country-code-input" class="select-field w-1/3 text-center">
+                        <option value="+91">🇮🇳 +91 (India)</option>
+                        <option value="+1">🇺🇸 +1 (USA/Canada)</option>
+                        <option value="+44">🇬🇧 +44 (UK)</option>
+                        <option value="+49">🇩🇪 +49 (Germany)</option>
+                        <option value="+81">🇯🇵 +81 (Japan)</option>
+                        <option value="+61">🇦🇺 +61 (Australia)</option>
+                        <option value="+00">🌍 Other</option>
+                    </select>
+                    <input type="tel" id="mobile-number-input" placeholder="Phone Number" 
+                            class="input-field w-2/3 text-lg" required>
+                </div>
+                
+                <button id="login-btn" class="btn-primary py-3 px-6 rounded-xl w-full flex items-center justify-center">
+                    <span id="login-text">Login / Start Tracking</span>
+                    <i id="login-spinner" class="fas fa-spinner fa-spin ml-3 hidden"></i>
+                </button>
+            </div>
+            <p id="auth-status-login" class="text-xs text-gray-500 mt-4 p-2 bg-gray-50 rounded-lg">
+                <i class="fas fa-database"></i> Data secured using local browser storage (using Phone Number as ID).
+            </p>
+        </div>
+
+
+        <div id="app-content-container" class="hidden">
+            <div id="auth-status-app" class="text-center text-lg text-emerald-600 mt-2 p-1 bg-emerald-50 rounded-lg font-semibold mb-6">
+                <!-- User ID will be injected here -->
+            </div>
+
+            <!-- COMBINED NEW ENTRY VIEW -->
+            <div id="new-entry-view" class="view-content">
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">Log Your Daily Consumption</h2>
+                
+                <!-- NOTE: This warning is now obsolete because the new logic enforces single entry per date and handles overwrite/block internally. Kept hidden. -->
+                <p id="daily-entry-warning" class="text-sm font-medium p-3 rounded-lg text-center bg-red-100 text-red-700 mb-6 hidden">
+                    A Manual Entry for today has already been saved. **Bill Analysis is blocked.** Use the Manual Entry form with a different date, or log a Manual Entry for today to overwrite it.
+                </p>
+
+
+                <!-- ---------------------------------------------------- -->
+                <!-- A. MANUAL ENTRY SECTION & BILL ANALYSIS -->
+                <!-- ---------------------------------------------------- -->
+                <!-- Converted to form for unified submission handling -->
+                <form id="footprint-form" class="space-y-8">
+                    <div class="card p-8">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-calendar-alt mr-3 text-red-600"></i> Date Selector (Mandatory)</h3>
+                        <p class="text-sm font-medium p-2 rounded-lg text-center bg-red-100 text-red-700 mb-4">
+                            The date below defaults to today, but you can change it to log **previous entries**. Only **one complete log** (Manual or Analysis) is allowed per date (overwrites existing data).
+                        </p>
+
+                        <label for="entry-date" class="block text-sm font-medium text-gray-700 mb-1">Date of Entry:</label>
+                        <input type="date" id="entry-date" name="entry-date" class="input-field mb-6" required>
+
+                        <!-- Manual Entry Fields -->
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-keyboard mr-3 text-emerald-600"></i> Manual Data Input (Distance/Consumption)</h3>
+
+                        <div class="p-4 bg-emerald-50 rounded-xl">
+                            <p class="text-sm text-gray-700 mb-3 font-semibold">
+                                Use these fields to enter your driving distance, train/flight distance, or for quick daily logging.
+                            </p>
+                            <h3 class="font-bold text-emerald-700 mb-3 flex items-center"><i class="fas fa-car mr-2"></i> 🚗 Transportation (Distance in km)</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center space-x-3">
+                                    <label for="fuelType" class="w-1/3 text-sm font-medium">Fuel Type:</label>
+                                    <select id="fuelType" name="fuelType" class="select-field w-2/3">
+                                        <option value="petrol">Petrol (Gasoline)</option>
+                                        <option value="diesel">Diesel</option>
+                                        <option value="cng">CNG</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <label for="vehicleLoad" class="w-1/3 text-sm font-medium">Average Load:</label>
+                                    <select id="vehicleLoad" name="vehicleLoad" class="select-field w-2/3">
+                                        <option value="normal_load">Normal Load</option>
+                                        <option value="heavy_load">Heavy Load (1.2x)</option>
+                                        <option value="over_load">Over Load (1.5x)</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <label class="w-1/3 text-sm font-medium">Small Car/Bike (km):</label>
+                                    <input type="number" id="travel_car" name="travel_car" value="0" min="0" class="input-field w-2/3">
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <label class="w-1/3 text-sm font-medium">Large SUV/Truck (km):</label>
+                                    <input type="number" id="travel_suv" name="travel_suv" value="0" min="0" class="input-field w-2/3">
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <label class="w-1/3 text-sm font-medium">Train (km):</label>
+                                    <input type="number" id="travel_train" name="travel_train" value="0" min="0" class="input-field w-2/3">
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <label class="w-1/3 text-sm font-medium">Flight (km):</label>
+                                    <input type="number" id="travel_flight" name="travel_flight" value="0" min="0" class="input-field w-2/3">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- HOME ENERGY REMOVED HERE AS REQUESTED -->
+                        
+                        <div class="p-4 bg-indigo-50 rounded-xl">
+                            <h3 class="font-bold text-indigo-700 mb-3 flex items-center"><i class="fas fa-seedling mr-2"></i> 🍽️ Diet & Waste (Daily Estimate)</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center">
+                                    <label for="dietCategory" class="w-1/3 text-sm font-medium">Diet Type:</label>
+                                    <select id="dietCategory" name="dietCategory" class="select-field w-2/3">
+                                        <option value="heavy_meat">Heavy Meat</option>
+                                        <option value="average_diet" selected>Average Diet</option>
+                                        <option value="vegetarian">Vegetarian</option>
+                                        <option value="vegan">Vegan</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center">
+                                    <label for="wasteCategory" class="w-1/3 text-sm font-medium">Waste Impact:</label>
+                                    <select id="wasteCategory" name="wasteCategory" class="select-field w-2/3">
+                                        <option value="high_waste">High Waste</option>
+                                        <option value="low_waste" selected>Low Waste / Heavy Recycling</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div> <!-- End Manual Entry Card -->
+
+                    <!-- ---------------------------------------------------- -->
+                    <!-- B. BILL ANALYSIS SECTION (Now File Upload Only) -->
+                    <!-- ---------------------------------------------------- -->
+                    <div class="card p-8 space-y-6">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-receipt mr-3 text-blue-600"></i> Automated Analysis (Mock File Uploads)</h3>
+                        
+                        <p class="text-sm text-gray-600 mb-4 card p-4 bg-gray-50 shadow-inner">
+                            Upload bills below to simulate automated data extraction for recurring consumption metrics.
+                        </p>
+
+                        <h4 class="text-xl font-bold text-gray-800 mb-2 border-b pb-2 flex items-center"><i class="fas fa-images mr-2 text-blue-600"></i> Direct File Uploads (Mock)</h4>
+                        
+                        <!-- 1. ELECTRICITY ANALYZER CARD -->
+                        <div id="electricity-analyzer-card" class="p-6 border-t-4 border-blue-600 bg-white rounded-lg shadow-sm">
+                            <h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center"><i class="fas fa-bolt mr-2 text-blue-600"></i> ⚡ 1. Electricity Bill (KWh)</h3>
+                            <p class="text-sm text-gray-600 mb-4 text-blue-800 bg-blue-50 p-2 rounded-lg">Upload bill image to mock kWh usage extraction.</p>
+                            <input type="file" id="bill-image-electricity" accept="image/png, image/jpeg" class="input-field">
+                        </div>
+
+                        <!-- 2. GAS/LPG ANALYZER CARD -->
+                        <div id="gas-analyzer-card" class="p-6 border-t-4 border-orange-600 bg-white rounded-lg shadow-sm">
+                            <h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center"><i class="fas fa-fire mr-2 text-orange-600"></i> 🔥 2. Gas Bill (LPG)</h3>
+                            <p class="text-sm text-gray-600 mb-4 text-orange-800 bg-orange-50 p-2 rounded-lg">Upload bill image to mock units/kg usage extraction.</p>
+                            <input type="file" id="bill-image-gas" accept="image/png, image/jpeg" class="input-field">
+                        </div>
+
+                        <!-- 3. MEAL RECEIPT ANALYZER CARD -->
+                        <div id="meals-analyzer-card" class="p-6 border-t-4 border-indigo-600 bg-white rounded-lg shadow-sm">
+                            <h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center"><i class="fas fa-utensils mr-2 text-indigo-600"></i> 🍽️ 3. Meal Receipt (Diet Type)</h3>
+                            <p class="text-sm text-gray-600 mb-4 text-indigo-800 bg-indigo-50 p-2 rounded-lg">Upload receipt to mock daily diet impact logging.</p>
+                            <input type="file" id="bill-image-meals" accept="image/png, image/jpeg" class="input-field">
+                        </div>
+
+                        <!-- 4. TRAVEL TICKET ANALYZER CARD -->
+                        <div id="travel-analyzer-card" class="p-6 border-t-4 border-emerald-600 bg-white rounded-lg shadow-sm">
+                            <h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center"><i class="fas fa-plane-departure mr-2 text-emerald-600"></i> ✈️ 4. Travel Ticket (Distance)</h3>
+                            <p class="text-sm text-gray-600 mb-4 text-emerald-800 bg-emerald-50 p-2 rounded-lg">Upload ticket to mock travel distance extraction.</p>
+                            <input type="file" id="bill-image-travel" accept="image/png, image/jpeg" class="input-field">
+                        </div>
+
+                        <!-- Unified Status/Result Area -->
+                        <div id="analysis-results" class="card p-4 bg-gray-100 rounded-xl hidden">
+                            <p class="font-bold text-gray-800 mb-2">Latest Analysis Result:</p>
+                            <p id="analysis-result-data" class="text-sm text-blue-700"><i class="fas fa-check-circle mr-2"></i> Data Analyzed: <span>---</span></p>
+                        </div>
+                    </div>
+                    
+                    <!-- UNIFIED SUBMISSION BUTTON -->
+                    <button type="submit" id="unified-submit-btn" class="btn-primary w-full py-5 rounded-xl flex items-center justify-center text-2xl font-extrabold shadow-lg">
+                        <span id="submit-text-unified"><i class="fas fa-calculator mr-3"></i> Process & Save Entry</span>
+                        <i id="loading-spinner-unified" class="fas fa-spinner fa-spin ml-3 hidden"></i>
+                    </button>
+                </form>
+
+            </div>
+            
+            <!-- LATEST SUMMARY SUBVIEW (Renamed ID for easier navigation via main menu) -->
+            <div id="summary-page-view" class="view-content hidden space-y-8">
+                <div class="card p-8">
+                    <h3 class="text-3xl font-extrabold text-gray-800 mb-6 d-center border-b pb-3">Latest Summary & Action Plan</h3>
+                    
+                    <div class="bg-emerald-100 p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between transition duration-300 shadow-lg mb-6">
+                        <div class="text-center sm:text-left mb-4 sm:mb-0">
+                            <p class="text-xl font-semibold text-emerald-800">Latest Total CO2e:</p>
+                            <p id="summary-date" class="text-sm text-gray-600 mt-0.5">---</p>
+                        </div>
+                        <p id="total-footprint" class="text-4xl font-black text-emerald-800">0.00 kg</p>
+                    </div>
+
+                    <div class="mt-8">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-chart-bar mr-2 text-red-500"></i> Emission Breakdown (kg CO2e)</h3>
+                        <div class="flex flex-col md:flex-row items-center md:items-start space-y-6 md:space-y-0 md:space-x-8">
+                            <div class="w-full md:w-1/2 flex items-center justify-center">
+                                <canvas id="summaryBarChart" width="300" height="150"></canvas>
+                            </div>
+                            <div class="w-full md:w-1/2 space-y-3">
+                                <p class="text-lg font-bold text-gray-700">Category Contribution (Absolute):</p>
+                                <div id="summary-breakdown" class="space-y-2 text-sm">
+                                    <p class="text-gray-500 italic">Submit an entry to see breakdown.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-10">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-lightbulb mr-2 text-orange-500"></i> Precautions & Suggestions</h3>
+                        <div id="advice-list" class="suggestion-list space-y-3 text-sm text-gray-700">
+                            <p class="text-gray-500 italic">Submit your first entry to see personalized advice.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="history-view" class="view-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4 text-center">Historical Footprint (Last 7 Days)</h2>
+                <div class="card p-6 mb-8">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-chart-area mr-2 text-emerald-600"></i> Recent Footprint Comparison</h3>
+                    <div class="mt-4" id="historyBarChartContainer">
+                        <p class="text-center text-gray-500 italic">Submit entries to view recent history.</p>
+                    </div>
+                </div>
+
+                <div class="card p-6 mb-8">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-calendar-check mr-2 text-blue-600"></i> Compare Two Entries</h3>
+                    <div class="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4 mb-4">
+                        <select id="compare-date-1" class="select-field md:w-1/3"></select>
+                        <select id="compare-date-2" class="select-field md:w-1/3"></select>
+                        <button id="compareBtn" class="btn-secondary py-2 px-4 rounded-lg md:w-1/3">Calculate Difference</button>
+                    </div>
+                    <div id="compare-result" class="p-3 bg-gray-100 rounded-lg text-center font-medium">Select two dates above to compare CO2e difference.</div>
+                </div>
+
+                <div class="card p-6">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-search mr-2 text-purple-600"></i> History Details & Search</h3>
+                    <input type="date" id="history-search-date" placeholder="Search by Date" class="input-field max-w-xs mb-4">
+                    <div id="history-list" class="space-y-3">
+                        <p class="text-gray-500 italic">Loading history...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dashboard-view" class="view-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4 text-center">Carbon Footprint Dashboard</h2>
+                
+                <div class="card p-6 mb-8 bg-gray-50">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-globe mr-2 text-blue-500"></i> 🌎 Global Carbon Context</h3>
+                    <div class="flex flex-wrap justify-around text-center space-y-4 md:space-y-0">
+                        <div class="p-4 bg-white rounded-xl shadow-md md:w-1/4">
+                            <p class="text-3xl font-extrabold text-green-700" id="co2-concentration">425 ppm</p>
+                            <p class="text-sm text-gray-600">Current Atmospheric CO2 Concentration (Simulated)</p>
+                        </div>
+                        <div class="p-4 bg-white rounded-xl shadow-md md:w-1/4">
+                            <p class="text-3xl font-extrabold text-red-700" id="global-emissions">50 Gt</p>
+                            <p class="text-sm text-gray-600">Annual Global Emissions (Simulated)</p>
+                        </div>
+                        <div class="p-4 bg-white rounded-xl shadow-md md:w-1/4">
+                            <p class="text-3xl font-extrabold text-purple-700" id="user-avg-footprint">0.00 kg</p>
+                            <p class="text-sm text-gray-600">Your Average Daily Footprint</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 p-4 rounded-lg font-semibold" id="global-comparison">
+                        Submit entries to see comparison against global average (12.3 kg/day).
+                    </div>
+                </div>
+                
+                <!-- User Status Card (Coins and Level) -->
+                <div class="card p-6 mb-8 bg-white border-l-8 border-emerald-600">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-user-circle mr-2 text-emerald-600"></i> Your Achievements</h3>
+                    <div class="flex flex-wrap justify-around text-center space-y-4 md:space-y-0">
+                        <div class="p-4 bg-yellow-100 rounded-xl shadow-md md:w-1/3">
+                            <p class="text-3xl font-extrabold text-yellow-700" id="user-coin-balance">0</p>
+                            <p class="text-sm text-gray-600"><i class="fas fa-coins text-yellow-600"></i> Green Coins Earned</p>
+                        </div>
+                        <div id="level-card" class="p-4 rounded-xl shadow-md md:w-1/3">
+                            <p class="text-3xl font-extrabold text-white" id="user-current-level">N/A</p>
+                            <p class="text-sm text-white" id="user-level-name">Initialzing</p>
+                        </div>
+                    </div>
+                    <p id="level-update-status" class="text-xs text-gray-500 mt-4 text-center">Level updates weekly from your first login day.</p>
+                </div>
+
+
+                <div class="card p-6 mb-8">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2 flex items-center"><i class="fas fa-chart-pie mr-2 text-gray-600"></i> All-Time Footprint Breakdown</h3>
+                    <div id="aggregateBreakdownContainer" class="space-y-4">
+                        <p class="text-center text-gray-500 italic">Submit entries to view aggregate breakdown.</p>
+                    </div>
+                    <div id="cumulativeSummary" class="mt-6 p-4 bg-blue-50 rounded-lg">
+                        <p class="font-semibold text-blue-800">Total Recorded Footprint: <span id="total-recorded-footprint">0.00 kg</span></p>
+                        <p class="text-sm text-gray-600">The total accumulated CO2e across all your saved entries.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="roadmap-view" class="view-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4 text-center">Roadmap: How To Use This Tracker</h2>
+                <div class="card p-8 space-y-6">
+                    <p class="text-lg text-gray-700 font-medium">Welcome! This roadmap guides you through maximizing the power of the Carbon Footprint Tracker.</p>
+                    <ol class="list-decimal list-inside space-y-4 text-gray-700">
+                        <li class="text-xl font-semibold text-emerald-600">Data Entry: The Process</li>
+                        <p class="text-sm italic">Use the single **"Process & Save Entry"** button to handle both types of logs:</p>
+                        <ul class="list-disc list-inside ml-5 text-base space-y-1">
+                            <li>**To Log Data:** First, **select the date**. Then, either input manual values OR upload bills (or both).</li>
+                            <li>**Single Entry Rule:** Only **one log** is allowed per selected date. You can overwrite an existing log for that date.</li>
+                        </ul>
+                        
+                        <li class="text-xl font-semibold text-emerald-600">Review and Analyze</li>
+                        <ul class="list-disc list-inside ml-5 text-base space-y-1">
+                            <li>**Latest Summary Tab:** Automatically shown after submission. Provides your total CO2e, a simple breakdown, and **highly personalized reduction advice**.</li>
+                            <li>**History Page:** View your **day-wise bars** and use the **date search** to find specific records. Use the **Compare Two Entries** tool to find the difference between any two dates.</li>
+                            <li>**Dashboard Page:** See your **All-Time Breakdown**, compare your average to **Global Carbon Context**, and track your **Green Coins** and **Level**.</li>
+                        </ul>
+                    </ol>
+                </div>
+            </div>
+
+            <div id="impact-view" class="view-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4 text-center">Understanding Your Global Impact</h2>
+                <div class="card p-8 space-y-6">
+                    <h3 class="text-2xl font-bold text-red-600 mb-4 border-b pb-2 flex items-center"><i class="fas fa-chart-line mr-2"></i> Current State of Global Carbon</h3>
+                    <p class="text-gray-700">The amount of CO2 in the atmosphere is measured in parts per million (ppm). Pre-industrial levels were around 280 ppm. High concentrations drive global warming.</p>
+                    <div class="flex flex-wrap justify-around text-center space-y-4 md:space-y-0">
+                        <div class="p-4 bg-red-50 rounded-xl shadow-md md:w-1/3">
+                            <p class="text-4xl font-extrabold text-red-700" id="co2-current-display">425 ppm</p>
+                            <p class="text-sm text-gray-600">Current Atmospheric CO2 (Simulated)</p>
+                        </div>
+                        <div class="p-4 bg-red-50 rounded-xl shadow-md md:w-1/3">
+                            <p class="text-4xl font-extrabold text-red-700">0.05%</p>
+                            <p class="text-sm text-gray-600">Current CO2 Percentage in Atmosphere</p>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-2xl font-bold text-emerald-600 mt-8 mb-4 border-b pb-2 flex items-center"><i class="fas fa-percentage mr-2"></i> Your Potential Reduction</h3>
+                    <p class="text-gray-700">Reducing your daily footprint is directly linked to global efforts. Small changes lead to significant long-term impact:</p>
+                    <ul class="list-disc list-inside ml-5 text-base space-y-2">
+                        <li>**10% Reduction:** Equivalent to eliminating 1-2 small car trips per week or switching one daily meal from heavy meat to plant-based.</li>
+                        <li>**25% Reduction:** Achievable by consistently using public transport, optimizing home energy usage (e.g., smart thermostat), and adopting a vegetarian-leaning diet.</li>
+                        <li>**50% Reduction (High Goal):** Requires significant lifestyle changes, potentially including solar power adoption, owning a low-emission vehicle, and a predominantly vegan diet.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="about-view" class="view-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4 text-center">About: Emission Factors & Logic</h2>
+                <div class="card p-8 space-y-8">
+                    
+                    <h3 class="text-2xl font-bold text-blue-700 mb-4 border-b pb-2">Calculation Logic (CO2e)</h3>
+                    <p class="text-gray-700">All footprints are calculated based on simulated industry-standard emission factors (kg CO2e per unit) and summed to provide a total for the entry period.</p>
+                    
+                    <h4 class="text-xl font-semibold text-emerald-600">🚗 Transportation Factors (per km)</h4>
+                    <table class="min-w-full divide-y divide-gray-200 border">
+                        <thead class="bg-gray-50"><tr><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mode</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Base Factor (kg/km)</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Load Multiplier</th></tr></thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr><td class="px-6 py-4 whitespace-nowrap">Small Car/Bike (Petrol)</td><td class="px-6 py-4 whitespace-nowrap">0.18</td><td class="px-6 py-4 whitespace-nowrap">Normal (1.0) / Heavy (1.2) / Over (1.5)</td></tr>
+                            <tr><td class="px-6 py-4 whitespace-nowrap">Large SUV/Truck (Diesel)</td><td class="px-6 py-4 whitespace-nowrap">0.25</td><td class="px-6 py-4 whitespace-nowrap">Normal (1.0) / Heavy (1.2) / Over (1.5)</td></tr>
+                            <tr><td class="px-6 py-4 whitespace-nowrap">Train</td><td class="px-6 py-4 whitespace-nowrap">0.05</td><td class="px-6 py-4 whitespace-nowrap">N/A</td></tr>
+                            <tr><td class="px-6 py-4 whitespace-nowrap">Flight</td><td class="px-6 py-4 whitespace-nowrap">0.30</td><td class="px-6 py-4 whitespace-nowrap">N/A</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h4 class="text-xl font-semibold text-yellow-600">⚡ Energy & Cooking Factors (Used for Analysis Entry Only)</h4>
+                    <ul class="list-disc list-inside ml-5 text-base space-y-2">
+                        <li>**Electricity (per kWh):** 0.35 kg CO2e (Simulated grid average)</li>
+                        <li>**Kitchen Gas (LPG - per unit/kg):** 3.0 kg CO2e (Simulated factor)</li>
+                    </ul>
+
+                    <h4 class="text-xl font-semibold text-indigo-600">🍽️ Diet & Waste Factors (Baseline per period)</h4>
+                    <ul class="list-disc list-inside ml-5 text-base space-y-2">
+                        <li>**Heavy Meat:** 5.0 kg CO2e</li>
+                        <li>**Average Diet:** 3.0 kg CO2e</li>
+                        <li>**Vegetarian:** 1.5 kg CO2e</li>
+                        <li>**Vegan:** 0.8 kg CO2e</li>
+                        <li>**High Waste:** Adds 1.0 kg CO2e</li>
+                        <li>**Low Waste / Recycling:** Adds 0.2 kg CO2e</li>
+                    </ul>
+
+                    <h3 class="text-2xl font-bold text-red-600 mt-8 mb-4 border-b pb-2">Data Integrity</h3>
+                    <p class="text-gray-700">This version relies solely on manual inputs and image/text analysis simulations. All inputs should be verified by the user before submission.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="app-modal" class="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center hidden">
+            <div class="bg-white p-6 rounded-2xl max-w-sm w-11/12 shadow-2xl text-center">
+                <h3 id="modal-title" class="text-2xl font-bold mb-3 text-emerald-700">Notification</h3>
+                <p id="modal-message" class="mb-5 text-gray-700"></p>
+                <button id="modal-close-btn" class="btn-primary py-2 px-6 rounded-full">Close</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        
+        const LOCAL_STORAGE_KEY = "carbon_logs_";
+        const METADATA_STORAGE_KEY = "carbon_metadata_";
+        
+        let userMobileNumber = ''; 
+        let allLogs = [];
+        const charts = {}; // Use const for charts object
+        let userMetaData = {}; 
+        
+        const FACTORS = {
+            travel_car_petrol: 0.18, 
+            travel_car_diesel: 0.22,
+            travel_car_cng: 0.14,
+            travel_suv_petrol: 0.20,
+            travel_suv_diesel: 0.25, 
+            travel_suv_cng: 0.16,
+            travel_train: 0.05, 
+            travel_flight: 0.30,
+            
+            normal_load: 1.0,
+            heavy_load: 1.2,
+            over_load: 1.5,
+
+            // Energy factors kept for analysis page calculation only
+            ELECTRICITY: 0.35,
+            LPG: 3.0,
+            
+            diet_heavy_meat: 5.0,
+            diet_average_diet: 3.0,
+            diet_vegetarian: 1.5,
+            diet_vegan: 0.8,
+
+            waste_high_waste: 1.0,
+            waste_low_waste: 0.2
+        };
+
+        const chartColors = {
+            travel: '#059669',
+            dietWaste: '#4f46e5',
+            energy: '#f59e0b', // Kept for analysis chart rendering
+            low: '#10b981',
+            medium: '#f59e0b',
+            high: '#ef4444',
+            background: '#d1fae5'
+        };
+        
+        const showModal = (title, message, isError = false) => {
+            const modalTitle = document.getElementById('modal-title');
+            const modalMessage = document.getElementById('modal-message');
+            
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            
+            if (isError) {
+                modalTitle.classList.remove('text-emerald-700');
+                modalTitle.classList.add('text-red-700');
+            } else {
+                modalTitle.classList.remove('text-red-700');
+                modalTitle.classList.add('text-emerald-700');
+            }
+            document.getElementById('app-modal').classList.remove('hidden');
+        };
+
+        const closeModal = () => {
+            document.getElementById('app-modal').classList.add('hidden');
+        };
+        
+        // --- LOCAL STORAGE HELPERS ---
+        const _loadLogsFromStorage = (userId) => {
+            if (!userId) return [];
+            try {
+                const key = LOCAL_STORAGE_KEY + userId;
+                const data = localStorage.getItem(key);
+                return data ? JSON.parse(data) : [];
+            } catch (e) {
+                console.error("Error loading data from localStorage:", e);
+                return [];
+            }
+        };
+
+        const _saveLogsToStorage = (logs) => {
+             if (!userMobileNumber) return;
+             try {
+                const key = LOCAL_STORAGE_KEY + userMobileNumber;
+                localStorage.setItem(key, JSON.stringify(logs));
+             } catch (e) {
+                console.error("Error saving data to localStorage:", e);
+             }
+        };
+
+        const _loadUserMetaData = (userId) => {
+            if (!userId) return {};
+            try {
+                const key = METADATA_STORAGE_KEY + userId;
+                const data = localStorage.getItem(key);
+                return data ? JSON.parse(data) : {
+                    firstLoginDate: null,
+                    lastLoginDate: null,
+                    coinBalance: 0,
+                    currentLevel: 1, 
+                    lastLevelUpdateDate: null
+                };
+            } catch (e) {
+                console.error("Error loading metadata from localStorage:", e);
+                return {
+                    firstLoginDate: null,
+                    lastLoginDate: null,
+                    coinBalance: 0,
+                    currentLevel: 1, 
+                    lastLevelUpdateDate: null
+                };
+            }
+        };
+
+        const _saveUserMetaData = () => {
+            if (!userMobileNumber) return;
+            try {
+                const key = METADATA_STORAGE_KEY + userMobileNumber;
+                localStorage.setItem(key, JSON.stringify(userMetaData));
+            } catch (e) {
+                console.error("Error saving metadata to localStorage:", e);
+            }
+        };
+        
+        // --- UTILITY FUNCTIONS ---
+
+        /** Clears all file input fields in the entry form. */
+        const clearFileInputs = () => {
+            document.getElementById('bill-image-electricity').value = '';
+            document.getElementById('bill-image-gas').value = '';
+            document.getElementById('bill-image-meals').value = '';
+            document.getElementById('bill-image-travel').value = '';
+        };
+
+        /** Sets the date input to today and prevents future date selection. */
+        const initializeDateInput = () => {
+            const today = new Date();
+            // Get today's date in YYYY-MM-DD format (ISO standard)
+            const todayISO = today.toISOString().split('T')[0];
+            const dateInput = document.getElementById('entry-date');
+
+            if (dateInput) {
+                // Set default value to today's date
+                dateInput.value = todayISO;
+                // Set maximum selectable date to today (prevents future logging)
+                dateInput.max = todayISO;
+            }
+        };
+
+
+        // Helper function to commit log data (either replace/update or add new)
+        const commitLog = (logData, existingIndex = -1) => {
+            if (existingIndex > -1) {
+                allLogs[existingIndex] = logData; // Update existing
+            } else {
+                allLogs.push(logData); // Add new
+            }
+            // Sort needed after add or replace to ensure latest log is first
+            allLogs.sort((a, b) => b.date - a.date); 
+            _saveLogsToStorage(allLogs);
+            appStartup();
+        };
+
+        // Function to check and update restriction message 
+        const updateRestrictionStatus = (targetDate = new Date()) => {
+            const warningEl = document.getElementById('daily-entry-warning');
+            if (warningEl) {
+                 // Warning is hidden as the new submission logic handles the date constraint
+                 warningEl.classList.add('hidden'); 
+            }
+        };
+
+        // --- LEVEL LOGIC (Updated for 1-100 scale, higher is better) ---
+        
+        const getLevelDetails = (tier) => {
+            // Tier 1 (Worst) to Tier 5 (Best) mapping
+            const details = {
+                1: { name: 'High Impact', baseLevel: 10, color: 'bg-red-700', icon: 'fa-skull-crossbones', suggestion: "Your footprint is **critical**. You must immediately focus on reducing transportation and high-impact food choices to see improvement.", motivation: "**Every journey starts with a single step.** Focus on logging accurate data and setting small, achievable goals this week!" }, // > 15.0 kg
+                2: { name: 'Needs Improvement', baseLevel: 30, color: 'bg-orange-700', icon: 'fa-exclamation-triangle', suggestion: "You are **above the target average**. Aim for smaller, consistent changes in travel or diet habits this week.", motivation: "**Don't be discouraged!** Identify your biggest category in the Summary tab and commit to a 10% reduction there." }, // 12.4 - 15.0 kg
+                3: { name: 'Global Average', baseLevel: 50, color: 'bg-yellow-700', icon: 'fa-shoe-prints', suggestion: "You are **on par** with the global average. Great! Now, target one high-impact area (like diet) for a Level 4 push.", motivation: "You're doing well to stay average! Now let's push to become an **above-average citizen of the planet**. Small changes equal big results." }, // 8.1 - 12.3 kg
+                4: { name: 'Sustainable', baseLevel: 75, color: 'bg-green-700', icon: 'fa-leaf', suggestion: "Fantastic job! You're actively **minimizing impact**. Look for advanced reductions like zero-waste practices or carpooling.", motivation: "**Excellent work!** You're leading the way. Share your tips with friends and colleagues—your impact is now multiplying!" }, // 4.1 - 8.0 kg
+                5: { name: 'Carbon Champion', baseLevel: 95, color: 'bg-emerald-700', icon: 'fa-medal', suggestion: "You are a **leader in sustainability**! Maintain your excellent habits and consider teaching others your strategies.", motivation: "**Champion status unlocked!** You are a true role model. Continue to inspire and explore ways to be carbon negative." }, // 0.0 - 4.0 kg
+            };
+            return details[tier] || details[1];
+        };
+
+        const calculateLevel = (logs) => {
+            if (logs.length === 0) return 1; 
+
+            // Only consider the last 30 days for level calculation
+            const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+            const recentLogs = logs.filter(log => log.date >= thirtyDaysAgo);
+            
+            if (recentLogs.length === 0) return 1;
+
+            const aggregates = calculateAggregates(recentLogs);
+            const avgDaily = parseFloat(aggregates.userAvgDaily);
+            
+            // Tier logic (reversed: lower footprint means higher tier number)
+            if (avgDaily <= 4.0) return 5;  
+            if (avgDaily <= 8.0) return 4; 
+            if (avgDaily <= 12.3) return 3;
+            if (avgDaily <= 15.0) return 2;
+            return 1; 
+        };
+
+        const updateLevelWeekly = (logs) => {
+            if (!userMetaData.lastLevelUpdateDate) return;
+            
+            const today = new Date();
+            const lastUpdate = new Date(userMetaData.lastLevelUpdateDate);
+            const timeDiff = today.getTime() - lastUpdate.getTime();
+            const daysDiff = timeDiff / (1000 * 3600 * 24);
+
+            if (daysDiff >= 7) {
+                const newTier = calculateLevel(logs);
+                const newLevel = getLevelDetails(newTier).baseLevel;
+                
+                let levelMessage = `Your weekly carbon review is complete! Your new standing is **Level ${newLevel}** (${getLevelDetails(newTier).name}).`;
+                
+                // Compare new Tier (1-5) against the stored tier
+                const oldTier = userMetaData.currentLevel;
+                
+                if (newTier > oldTier) {
+                    levelMessage += " Congratulations! You've improved your score! 🎉";
+                } else if (newTier < oldTier) {
+                    levelMessage += " Your footprint increased this week. Check your History for high-impact days.";
+                } else {
+                    levelMessage += " You are maintaining a steady performance. Keep going!";
+                }
+
+                userMetaData.currentLevel = newTier; // Store the tier number internally
+                userMetaData.lastLevelUpdateDate = today.toISOString().split('T')[0];
+                _saveUserMetaData();
+                
+                showModal("Weekly Level Update", levelMessage.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>'));
+            }
+        };
+
+        // --- CORE CALCULATIONS ---
+        const getFuelFactor = (vehicleType, fuelType) => {
+            const key = `${vehicleType}_${fuelType}`;
+            return FACTORS[key] || FACTORS['travel_car_petrol'];
+        };
+
+        const calculateFootprint = (data) => {
+            let total = 0;
+            const breakdown = { travel: 0, dietWaste: 0, energy: 0 }; 
+            
+            // Energy calculation (Electricity/LPG are zero for manual entry, non-zero for analysis)
+            breakdown.energy = (data.electricityUsage || 0) * FACTORS.ELECTRICITY + (data.lpgUsage || 0) * FACTORS.LPG;
+
+            // Travel calculation
+            const loadMultiplier = FACTORS[data.vehicleLoad] || FACTORS.normal_load;
+            
+            // Only car/suv travel uses fuel type and load multiplier
+            if (data.travel_car) {
+                breakdown.travel += (data.travel_car) * getFuelFactor('travel_car', data.fuelType) * loadMultiplier;
+            }
+            if (data.travel_suv) {
+                breakdown.travel += (data.travel_suv) * getFuelFactor('travel_suv', data.fuelType) * loadMultiplier;
+            }
+
+            breakdown.travel += (data.travel_train || 0) * FACTORS.travel_train;
+            breakdown.travel += (data.travel_flight || 0) * FACTORS.travel_flight;
+            
+            // Diet & Waste calculation
+            breakdown.dietWaste += FACTORS['diet_' + data.dietCategory] || 0;
+            breakdown.dietWaste += FACTORS['waste_' + data.dietCategory] || 0;
+
+            total = breakdown.travel + breakdown.energy + breakdown.dietWaste;
+
+            return { total: parseFloat(total.toFixed(2)), breakdown: {
+                travel: parseFloat(breakdown.travel.toFixed(2)),
+                energy: parseFloat(breakdown.energy.toFixed(2)),
+                dietWaste: parseFloat(breakdown.dietWaste.toFixed(2)),
+            }};
+        };
+        
+        // --- HISTORY FUNCTIONS (Unchanged) ---
+        /**
+         * Calculates and displays the difference between two selected logs.
+         */
+        function compareFootprints() {
+            const selector1 = document.getElementById('compare-date-1');
+            const selector2 = document.getElementById('compare-date-2');
+            const resultEl = document.getElementById('compare-result');
+            
+            if (!selector1 || !selector2 || !resultEl) return; 
+
+            const selectedOption1 = selector1.options[selector1.selectedIndex];
+            const selectedOption2 = selector2.options[selector2.selectedIndex];
+
+            if (!selectedOption1.value || !selectedOption2.value) {
+                resultEl.className = 'p-3 bg-red-100 rounded-lg text-center font-medium text-red-800';
+                resultEl.textContent = 'Please select two different valid dates for comparison.';
+                return;
+            }
+            
+            const fp1 = parseFloat(selectedOption1.dataset.footprint);
+            const fp2 = parseFloat(selectedOption2.dataset.footprint);
+            
+            const diff = fp1 - fp2;
+            const diffAbs = Math.abs(diff).toFixed(2);
+            
+            let message = '';
+            let className = 'p-3 rounded-lg text-center font-medium ';
+            
+            if (diff === 0) {
+                message = `Both entries have the same footprint: ${fp1.toFixed(2)} kg CO2e.`;
+                className += 'bg-yellow-100 text-yellow-800';
+            } else if (diff > 0) {
+                message = `${selectedOption1.text} was **${diffAbs} kg higher** than ${selectedOption2.text}. Focus on what changed on Date 1!`;
+                className += 'bg-red-100 text-red-800';
+            } else {
+                message = `${selectedOption1.text} was **${diffAbs} kg lower** than ${selectedOption2.text}. Great job on the reduction!`;
+                className += 'bg-green-100 text-green-800';
+            }
+            
+            resultEl.innerHTML = message.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            resultEl.className = className;
+        }; 
+
+        // --- MOCK ANALYSIS ---
+        const MOCK_BASELINES = {
+            DIET: 'average_diet',
+            WASTE: 'low_waste',
+            FUEL_TYPE: 'petrol',
+            LOAD: 'normal_load'
+        };
+        
+        const ANALYSIS_TOOLS = [
+            { tool: 'electricity', fileInputId: 'bill-image-electricity', analyzeText: 'Analyze Electricity Bill' },
+            { tool: 'gas', fileInputId: 'bill-image-gas', analyzeText: 'Analyze Gas/LPG Bill' },
+            { tool: 'meals', fileInputId: 'bill-image-meals', analyzeText: 'Analyze Meal Receipt' },
+            { tool: 'travel', fileInputId: 'bill-image-travel', analyzeText: 'Analyze Travel Ticket' },
+        ];
+
+        const toolNames = {
+            electricity: 'Electricity',
+            gas: 'Gas/LPG',
+            meals: 'Meal',
+            travel: 'Travel'
+        };
+        
+        // Mock analysis results (Text analysis removed, this variable is now obsolete/null)
+        let driveAnalysisResults = null;
+
+
+        /**
+         * Simulates document analysis based only on the document type (File Upload Mock).
+         */
+        const mockAnalyzeDocument = (docType, textInput = null) => {
+            const result = {
+                electricityUsage: 0, lpgUsage: 0, travel_flight: 0, travel_train: 0,
+                dietCategory: MOCK_BASELINES.DIET,
+                period_days: 30, 
+                summary: ""
+            };
+
+            switch (docType) {
+                case 'electricity':
+                    const kwhTotal = 200 + Math.floor(Math.random() * 200);
+                    result.electricityUsage = kwhTotal / result.period_days; 
+                    result.summary = `Image analyzed: Extracted **${kwhTotal.toFixed(0)} kWh** over ${result.period_days} days (Daily Avg: ${result.electricityUsage.toFixed(2)} kWh).`;
+                    break;
+                case 'gas':
+                    const lpgTotal = 5 + Math.floor(Math.random() * 10);
+                    result.lpgUsage = lpgTotal / result.period_days;
+                    result.summary = `Image analyzed: Extracted **${lpgTotal.toFixed(1)} units of LPG** over ${result.period_days} days (Daily Avg: ${result.lpgUsage.toFixed(2)} units).`;
+                    break;
+                case 'meals':
+                    result.dietCategory = 'heavy_meat';
+                    result.summary = `Image analyzed: Detected **High Impact Meal Receipt**. Daily diet impact set to Heavy Meat (overrides current daily diet).`;
+                    result.period_days = 1; 
+                    break;
+                case 'travel':
+                    const distance = 500 + Math.floor(Math.random() * 3500);
+                    if (distance > 2000 || Math.random() < 0.7) { 
+                         result.travel_flight = distance;
+                         result.summary = `Image analyzed: Detected **Flight Ticket (High Impact)**. Recorded ${distance.toFixed(0)} km flight.`;
+                    } else {
+                         const trainDistance = 50 + Math.floor(Math.random() * 300);
+                         result.travel_train = trainDistance;
+                         result.summary = `Image analyzed: Detected **Train Ticket (Low Impact)**. Recorded ${trainDistance.toFixed(0)} km train journey.`;
+                    }
+                    result.period_days = 1; 
+                    break;
+                default:
+                    result.summary = "Image analysis failed: Document type unknown.";
+            }
+            return result;
+        };
+
+
+        // --- APPLICATION LOGIC ---
+        const appStartup = () => {
+            allLogs = _loadLogsFromStorage(userMobileNumber);
+            allLogs.sort((a, b) => b.date - a.date);
+
+            updateLevelWeekly(allLogs);
+
+            renderHistoryList(allLogs);
+            renderSimpleHistoryBars(allLogs);
+            renderDashboardView(allLogs); 
+            renderComparisonSelectors(allLogs);
+            updateRestrictionStatus(); 
+            
+            if (allLogs.length > 0) {
+                renderSummary(allLogs[0]);
+            } else {
+                document.getElementById('total-footprint').textContent = '0.00 kg';
+                document.getElementById('summary-date').textContent = 'No entries yet.';
+            }
+
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-content-container').classList.remove('hidden');
+            document.getElementById('main-nav').classList.remove('hidden');
+
+            document.getElementById('auth-status-app').innerHTML = `<i class="fas fa-database"></i> Logged in as: <strong>${userMobileNumber}</strong>`;
+            
+            // Default to the combined Latest Summary view after login/startup
+            switchView('summary-page'); 
+
+            // Initialize date input on startup/login
+            initializeDateInput();
+        };
+
+        const initApp = () => {
+            const savedMobile = localStorage.getItem('userMobileNumber');
+            if (savedMobile) {
+                userMobileNumber = savedMobile;
+                userMetaData = _loadUserMetaData(userMobileNumber); 
+                appStartup();
+            } else {
+                document.getElementById('login-view').classList.remove('hidden');
+                document.getElementById('app-content-container').classList.add('hidden');
+                document.getElementById('main-nav').classList.add('hidden');
+                // Ensure date input is initialized even if not logged in yet
+                initializeDateInput();
+            }
+        }
+        
+        // --- UI RENDERERS (Unchanged logic for rendering, adjusted for new level scale) ---
+        function switchView(targetView) {
+            const views = ['new-entry', 'history', 'dashboard', 'summary-page', 'roadmap', 'impact', 'about'];
+            const viewElements = views.map(v => document.getElementById(`${v}-view`));
+            const navButtons = document.querySelectorAll('#main-nav .tab-button');
+            
+            views.forEach((viewName, index) => {
+                const element = viewElements[index];
+                if (element) {
+                    if (viewName === targetView) {
+                        element.classList.remove('hidden');
+                        
+                    } else {
+                        element.classList.add('hidden');
+                    }
+                }
+            });
+
+            navButtons.forEach(button => {
+                if (button.dataset.view) {
+                    if (button.dataset.view === targetView) {
+                        button.classList.add('active');
+                    } else {
+                        button.classList.remove('active');
+                    }
+                }
+            });
+            
+            if (targetView === 'history') {
+                renderSimpleHistoryBars(allLogs); 
+                renderComparisonSelectors(allLogs);
+                renderHistoryList(allLogs);
+            } else if (targetView === 'dashboard') {
+                renderDashboardView(allLogs); 
+            }
+            
+            if (targetView === 'new-entry') {
+                updateRestrictionStatus();
+                initializeDateInput(); 
+                // Clear Analysis state when entering new-entry view
+                driveAnalysisResults = null;
+                document.getElementById('analysis-results').classList.add('hidden');
+            }
+        };
+
+        const calculateAggregates = (logs) => {
+            let total = 0;
+            let travelTotal = 0;
+            let energyTotal = 0;
+            let dietWasteTotal = 0;
+
+            logs.forEach(log => {
+                const breakdown = log.footprintBreakdown;
+                travelTotal += breakdown.travel || 0;
+                energyTotal += breakdown.energy || 0;
+                dietWasteTotal += breakdown.dietWaste || 0;
+                total += log.totalFootprint || 0;
+            });
+
+            const userAvgDaily = logs.length > 0 ? (total / logs.length).toFixed(2) : 0;
+            
+            return {
+                total, travelTotal, energyTotal, dietWasteTotal, userAvgDaily
+            };
+        };
+
+        const renderDashboardView = (logs) => {
+            const { userAvgDaily, total } = calculateAggregates(logs);
+            const globalAvg = 12.3;
+
+            document.getElementById('user-avg-footprint').textContent = `${userAvgDaily} kg`;
+            document.getElementById('total-recorded-footprint').textContent = `${total.toFixed(2)} kg`;
+
+            const comparisonEl = document.getElementById('global-comparison');
+            comparisonEl.classList.remove('bg-green-100', 'bg-yellow-100', 'bg-red-100', 'text-green-800', 'text-yellow-800', 'text-red-800');
+            
+            if (logs.length === 0) {
+                 comparisonEl.textContent = 'Submit entries to see comparison against global average (12.3 kg/day).';
+                 return;
+            }
+            
+            if (userAvgDaily < globalAvg * 0.9) {
+                comparisonEl.textContent = `Excellent! Your average daily footprint is ${userAvgDaily} kg, significantly below the global average of ${globalAvg} kg.`;
+                comparisonEl.classList.add('bg-green-100', 'text-green-800');
+            } else if (userAvgDaily > globalAvg * 1.1) {
+                comparisonEl.textContent = `High Impact! Your average daily footprint is ${userAvgDaily} kg, exceeding the global average of ${globalAvg} kg. Focus on reduction strategies.`;
+                comparisonEl.classList.add('bg-red-100', 'text-red-800');
+            } else {
+                comparisonEl.textContent = `On Par. Your average daily footprint is ${userAvgDaily} kg, close to the global average of ${globalAvg} kg. Targeted improvements can help!`;
+                comparisonEl.classList.add('bg-yellow-100', 'text-yellow-800');
+            }
+            
+            document.getElementById('user-coin-balance').textContent = userMetaData.coinBalance.toString();
+
+            const tier = userMetaData.currentLevel; // Internal tier (1-5)
+            const levelDetail = getLevelDetails(tier);
+            const levelCard = document.getElementById('level-card');
+
+            // --- Updated Level Display (BaseLevel 10-95) ---
+            levelCard.className = levelCard.className.replace(/\sbg-(red|orange|yellow|green|emerald)-\d{3}/g, '').trim(); 
+            levelCard.classList.add(levelDetail.color);
+
+            document.getElementById('user-current-level').textContent = `Level ${levelDetail.baseLevel}`;
+            document.getElementById('user-level-name').textContent = levelDetail.name;
+
+            // --- Green Coin Style Update ---
+            const coinCard = document.querySelector('#user-coin-balance').closest('.p-4');
+            if (coinCard) {
+                coinCard.classList.remove('bg-yellow-100');
+                coinCard.classList.add('bg-green-100');
+                document.querySelector('#user-coin-balance').classList.remove('text-yellow-700');
+                document.querySelector('#user-coin-balance').classList.add('text-green-700');
+                document.querySelector('.fa-coins').classList.remove('text-yellow-600');
+                document.querySelector('.fa-coins').classList.add('text-green-600');
+            }
+            
+            renderSimpleAggregateBreakdown(logs);
+        };
+        
+        const renderSimpleAggregateBreakdown = (logs) => {
+            const container = document.getElementById('aggregateBreakdownContainer');
+            if (logs.length === 0) {
+                 container.innerHTML = '<p class="text-center text-gray-500 italic">Submit entries to view aggregate breakdown.</p>';
+                 return;
+            }
+
+            const agg = calculateAggregates(logs);
+            const total = agg.total;
+
+            if (total === 0) {
+                 container.innerHTML = '<p class="text-center text-gray-500 italic">Total recorded emissions are zero.</p>';
+                 return;
+            }
+
+            // Breakdown now includes Energy from Analysis entries
+            const categories = [
+                { name: 'Travel', value: agg.travelTotal, color: chartColors.travel, icon: 'fas fa-car' },
+                { name: 'Energy', value: agg.energyTotal, color: chartColors.energy, icon: 'fas fa-plug' },
+                { name: 'Diet & Waste', value: agg.dietWasteTotal, color: chartColors.dietWaste, icon: 'fas fa-utensils' },
+            ];
+
+            let html = '';
+
+            categories.forEach(cat => {
+                const percent = (cat.value / total) * 100;
+                html += `
+                    <div class="p-3 bg-gray-50 rounded-lg shadow-sm">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-semibold text-gray-700 flex items-center"><i class="${cat.icon} mr-2" style="color: ${cat.color};"></i> ${cat.name}</span>
+                            <span class="font-bold text-lg">${percent.toFixed(1)}%</span>
+                        </div>
+                        <div class="simple-bar-container">
+                            <div class="simple-bar" style="width: ${percent.toFixed(1)}%; background-color: ${cat.color};"></div>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-1">Total: ${cat.value.toFixed(2)} kg CO2e</p>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        };
+        
+        const createChart = (id, type, data, options) => {
+            const canvas = document.getElementById(id);
+            if (!canvas) return;
+            
+            if (charts[id]) {
+                charts[id].destroy();
+            }
+            const ctx = canvas.getContext('2d');
+            charts[id] = new Chart(ctx, { type, data, options });
+        };
+
+        const renderSummary = (latestLog) => {
+            const summaryView = document.getElementById('summary-page-view');
+            const totalFootprintEl = summaryView.querySelector('#total-footprint');
+            const adviceListEl = summaryView.querySelector('#advice-list');
+            const summaryDateEl = summaryView.querySelector('#summary-date');
+            const breakdownEl = summaryView.querySelector('#summary-breakdown');
+
+            if (!totalFootprintEl || !adviceListEl || !summaryDateEl || !breakdownEl) return; 
+
+            const total = latestLog.totalFootprint;
+            const breakdown = latestLog.footprintBreakdown;
+            const dateString = new Date(latestLog.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+            totalFootprintEl.textContent = `${total.toFixed(2)} kg`;
+            summaryDateEl.textContent = `Entry for: ${dateString} (${latestLog.source})`;
+            
+            breakdownEl.innerHTML = '';
+            const breakdownHtml = `
+                <p class="flex justify-between font-medium text-emerald-700"><span>Travel:</span> <span>${(breakdown.travel).toFixed(2)} kg (${((breakdown.travel/total)*100).toFixed(0)}%)</span></p>
+                <p class="flex justify-between font-medium text-yellow-700"><span>Energy:</span> <span>${(breakdown.energy).toFixed(2)} kg (${((breakdown.energy/total)*100).toFixed(0)}%)</span></p>
+                <p class="flex justify-between font-medium text-indigo-700"><span>Diet/Waste:</span> <span>${(breakdown.dietWaste).toFixed(2)} kg (${((breakdown.dietWaste/total)*100).toFixed(0)}%)</span></p>
+            `;
+            breakdownEl.innerHTML = breakdownHtml;
+
+            const advice = generateAdvice(latestLog, breakdown);
+            // Enhanced rendering for suggestions with strong background highlighting
+            adviceListEl.innerHTML = advice.map(item => {
+                let bgColor = 'bg-gray-100';
+                if (item.icon.includes('fa-award')) {
+                    bgColor = item.icon.includes('text-red') ? 'bg-red-50' : item.icon.includes('text-emerald') ? 'bg-emerald-50' : 'bg-yellow-50';
+                } else if (item.icon.includes('fa-exclamation-triangle')) {
+                     bgColor = 'bg-red-50';
+                } else if (item.icon.includes('fa-lightbulb')) {
+                     bgColor = 'bg-yellow-50';
+                } else if (item.icon.includes('fa-check-circle')) {
+                     bgColor = 'bg-green-50';
+                }
+                
+                return `<p class="${bgColor} border border-gray-200"><i class="fas ${item.icon} mr-2 mt-1"></i> ${item.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>`;
+            }).join('');
+
+            const barData = {
+                labels: ['Travel', 'Energy', 'Diet & Waste'],
+                datasets: [{
+                    data: [breakdown.travel, breakdown.energy, breakdown.dietWaste],
+                    backgroundColor: [chartColors.travel, chartColors.energy, chartColors.dietWaste],
+                    borderWidth: 1
+                }]
+            };
+
+            createChart('summaryBarChart', 'bar', barData, { 
+                indexAxis: 'y', 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { display: false }, 
+                    title: { display: false } 
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'kg CO2e' },
+                        grid: { display: false },
+                        ticks: {
+                            maxTicksLimit: 4
+                        }
+                    },
+                    y: {
+                        grid: { display: false }
+                    }
+                }
+            });
+        };
+
+        const generateAdvice = (log, breakdown) => {
+            const advice = [];
+            
+            const total = log.totalFootprint;
+            const maxCategory = Object.keys(breakdown).reduce((a, b) => breakdown[a] > breakdown[b] ? a : b, 'travel');
+            const maxValue = breakdown[maxCategory];
+
+            // 1. Level Motivation/Suggestion
+            const levelDetail = getLevelDetails(userMetaData.currentLevel || 1);
+            advice.push({ icon: `fa-award ${levelDetail.color.replace('bg-', 'text-')}`, text: `**LEVEL STATUS:** **Level ${levelDetail.baseLevel}: ${levelDetail.name}** - ${levelDetail.motivation}` });
+
+            // 2. Overall Status
+            if (total > 15) {
+                advice.push({ icon: 'fa-exclamation-triangle text-red-500', text: "⚠️ **CRITICAL ALERT!** Your total emissions are alarmingly high. Immediate and drastic action across all categories is essential to move down a level." });
+            } else if (total > 8) {
+                advice.push({ icon: 'fa-lightbulb text-yellow-500', text: "💡 **High Impact:** Your daily footprint is high. **Significant reduction** is required to reach the sustainable range." });
+            } else {
+                advice.push({ icon: 'fa-check-circle text-green-500', text: "✅ **Excellent Footprint!** You are highly sustainable. Keep up the **great work** and aim to become carbon-negative." });
+            }
+
+            // 3. Category Specific Advice
+            switch (maxCategory) {
+                case 'travel':
+                    advice.push({ icon: 'fa-car text-emerald-600', text: `Primary Focus: **TRANSPORTATION** (${maxValue.toFixed(1)} kg). **Action:** Look into alternatives like walking, cycling, or public transport for 50% of your current vehicle usage.` });
+                    if (log.travel_flight > 0) {
+                         advice.push({ icon: 'fa-plane text-emerald-600', text: "Flight emissions are huge. **Action:** Consider offsetting this travel or replacing one long-haul trip with a video conference next time." });
+                    }
+                    break;
+                case 'energy':
+                    advice.push({ icon: 'fa-plug text-yellow-600', text: `Primary Focus: **ENERGY CONSUMPTION** (${maxValue.toFixed(1)} kg). **Action:** Turn off devices at the wall to stop "phantom power." Reduce AC/heater usage by 30 minutes daily.` });
+                    break;
+                case 'dietWaste':
+                    advice.push({ icon: 'fa-utensils text-indigo-600', text: `Primary Focus: **DIET/WASTE** (${maxValue.toFixed(1)} kg). **Action:** Try swapping heavy meat for vegetarian or vegan options 3 times this week. It makes a huge difference!` });
+                    if (log.wasteCategory === 'high_waste') {
+                        advice.push({ icon: 'fa-trash-alt text-red-500', text: "🗑️ **Waste Tip:** **Action:** Focus on reducing single-use plastic. Carry reusable bags and bottles everywhere." });
+                    }
+                    break;
+            }
+
+            return advice;
+        };
+        
+        const renderHistoryList = (logs) => {
+            const historyList = document.getElementById('history-list');
+            const searchDateInput = document.getElementById('history-search-date');
+
+            if (!historyList || !searchDateInput) return;
+
+            const filterDateStr = searchDateInput.value;
+
+            historyList.innerHTML = ''; 
+
+            let filteredLogs = logs;
+            if (filterDateStr) {
+                filteredLogs = logs.filter(log => {
+                    const logDate = new Date(log.date).toISOString().split('T')[0];
+                    return logDate === filterDateStr;
+                });
+            }
+
+            if (filteredLogs.length === 0) {
+                historyList.innerHTML = `<p class="text-gray-500 italic">No history found for ${filterDateStr || 'the selected filter'}.</p>`;
+                return;
+            }
+
+            filteredLogs.forEach(log => {
+                const date = new Date(log.date);
+                const dateString = date.toLocaleDateString('en-US', { 
+                    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' 
+                });
+                
+                const breakdown = log.footprintBreakdown;
+                const total = log.totalFootprint;
+                
+                let color;
+                if (total > 15) { color = 'bg-red-50 border-red-200'; } 
+                else if (total > 8) { color = 'bg-yellow-50 border-yellow-200'; } 
+                else { color = 'bg-emerald-50 border-emerald-200'; }
+
+                const historyItem = document.createElement('div');
+                historyItem.className = `p-4 border ${color} rounded-lg space-y-2`;
+                historyItem.innerHTML = `
+                    <div class="flex justify-between items-center border-b pb-1">
+                        <p class="font-black text-xl text-gray-800">${total.toFixed(2)} kg CO2e}</p>
+                        <p class="text-xs text-gray-500">${dateString}</p>
+                    </div>
+                    <div class="text-sm text-gray-700">
+                        <p><i class="fas fa-car text-emerald-600 mr-2"></i> Travel: ${breakdown.travel.toFixed(2)} kg</p>
+                        <p><i class="fas fa-plug text-yellow-600 mr-2"></i> Energy: ${breakdown.energy.toFixed(2)} kg</p>
+                        <p><i class="fas fa-utensils text-indigo-600 mr-2"></i> Diet/Waste: ${breakdown.dietWaste.toFixed(2)} kg</p>
+                    </div>
+                `;
+                historyList.appendChild(historyItem);
+            });
+        };
+
+        const renderSimpleHistoryBars = (logs) => {
+            const container = document.getElementById('historyBarChartContainer');
+            if (logs.length === 0) {
+                 container.innerHTML = '<p class="text-center text-gray-500 italic">Submit entries to view recent history.</p>';
+                 return;
+            }
+
+            const recentLogs = logs.slice(0, 7);
+            const maxFootprint = Math.max(...recentLogs.map(log => log.totalFootprint), 10);
+
+            let html = '<div class="space-y-4">';
+
+            recentLogs.forEach(log => {
+                const dateString = new Date(log.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                const total = log.totalFootprint;
+                const percentage = (total / maxFootprint) * 100;
+                
+                let color;
+                if (total > 15) {
+                    color = chartColors.high;
+                } else if (total > 8) {
+                    color = chartColors.medium;
+                } else {
+                    color = chartColors.low;
+                }
+
+                html += `
+                    <div class="p-2 border-b border-gray-100">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-medium text-gray-600">${dateString}</span>
+                            <span class="font-extrabold text-lg" style="color: ${color};">${total.toFixed(2)} kg</span>
+                        </div>
+                        <div class="simple-bar-container">
+                            <div class="simple-bar" style="width: ${percentage.toFixed(1)}%; background-color: ${color};"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        };
+
+        const renderComparisonSelectors = (logs) => {
+            const selector1 = document.getElementById('compare-date-1');
+            const selector2 = document.getElementById('compare-date-2');
+            
+            if (!selector1 || !selector2) return;
+
+            selector1.innerHTML = '<option value="">-- Select Date 1 --</option>';
+            selector2.innerHTML = '<option value="">-- Select Date 2 --</option>';
+
+            const uniqueLogs = logs.reduce((acc, log) => {
+                const dateStr = new Date(log.date).toISOString().split('T')[0];
+                if (!acc[dateStr]) {
+                    acc[dateStr] = log;
+                }
+                return acc;
+            }, {});
+
+            Object.values(uniqueLogs).sort((a, b) => b.date - a.date).forEach(log => {
+                const dateString = new Date(log.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+                // Use log.id for unique value, but date string for display
+                const option = `<option value="${log.id}" data-footprint="${log.totalFootprint}">${dateString} (${log.totalFootprint.toFixed(2)} kg)</option>`;
+                selector1.innerHTML += option;
+                selector2.innerHTML += option;
+            });
+        };
+        
+        
+        // --- EVENT HANDLERS ---
+        
+        // Login/Logout Handlers 
+        const handleLogout = () => {
+            // Clearing local storage data specific to the user
+            localStorage.removeItem(LOCAL_STORAGE_KEY + userMobileNumber);
+            localStorage.removeItem(METADATA_STORAGE_KEY + userMobileNumber); 
+            localStorage.removeItem('userMobileNumber'); 
+            userMobileNumber = '';
+            userMetaData = {};
+            
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('app-content-container').classList.add('hidden');
+            document.getElementById('main-nav').classList.add('hidden');
+            const mobileInput = document.getElementById('mobile-number-input');
+            if (mobileInput) mobileInput.value = '';
+            
+            showModal("Logged Out", "Session ended and local data cleared. Please log in again.", false);
+        };
+
+        const handleLogin = () => {
+            const countryCodeInput = document.getElementById('country-code-input');
+            const mobileInput = document.getElementById('mobile-number-input');
+            const mobileNumber = mobileInput.value.trim();
+            const countryCode = countryCodeInput.value.trim();
+            
+            // Validate presence of phone number input
+            if (mobileNumber.length < 5 || isNaN(mobileNumber)) {
+                showModal("Invalid Input", "Please enter a valid phone number (at least 5 digits, numbers only).", true);
+                return;
+            }
+            
+            const fullPhoneNumber = countryCode + mobileNumber;
+
+            const loginBtn = document.getElementById('login-btn');
+            const loginText = document.getElementById('login-text');
+            const loginSpinner = document.getElementById('login-spinner');
+
+            loginBtn.disabled = true;
+            loginText.textContent = 'Loading...';
+            loginSpinner.classList.remove('hidden');
+            
+            userMobileNumber = fullPhoneNumber;
+            localStorage.setItem('userMobileNumber', fullPhoneNumber);
+
+            userMetaData = _loadUserMetaData(userMobileNumber);
+            const today = new Date().toISOString().split('T')[0];
+            
+            if (!userMetaData.firstLoginDate) {
+                userMetaData.firstLoginDate = today;
+                userMetaData.lastLevelUpdateDate = today; 
+                // Set initial level to Tier 1
+                userMetaData.currentLevel = 1; 
+            }
+
+            if (userMetaData.lastLoginDate !== today) {
+                userMetaData.coinBalance += 1; // Daily login reward
+                userMetaData.lastLoginDate = today;
+                showModal("Daily Reward!", "You earned 1 Green Coin today! Coin Balance: " + userMetaData.coinBalance, false);
+            }
+            
+            _saveUserMetaData(); 
+
+            appStartup(); 
+            
+            loginBtn.disabled = false;
+            loginText.textContent = 'Login / Start Tracking';
+            loginSpinner.classList.add('hidden');
+        };
+
+        // --- UNIFIED Submission Handler (Handles Manual and File Analysis) ---
+        const handleUnifiedSubmission = async (e) => {
+            e.preventDefault();
+
+            const form = e.target;
+            const entryDate = form['entry-date'].value;
+            
+            // 1. Mandatory Date Check 
+            if (!entryDate) {
+                showModal("Input Required", "You must select a date before logging any data.", true);
+                return;
+            }
+            
+            const dateToLogMs = new Date(entryDate).getTime();
+            const existingLogIndex = allLogs.findIndex(log => new Date(log.date).getTime() === dateToLogMs);
+
+            const submitBtn = document.getElementById('unified-submit-btn');
+            const submitText = document.getElementById('submit-text-unified');
+            const loadingSpinner = document.getElementById('loading-spinner-unified');
+            const analysisResultsEl = document.getElementById('analysis-results');
+
+            submitBtn.disabled = true;
+            analysisResultsEl.classList.add('hidden');
+            
+            // Check for data sources
+            let anyFilesUploaded = ANALYSIS_TOOLS.some(toolConfig => document.getElementById(toolConfig.fileInputId).files.length > 0);
+
+            // --- Start Loading UI ---
+            loadingSpinner.classList.remove('hidden');
+
+            let entryAction = 'New Log';
+            if (existingLogIndex > -1) {
+                entryAction = 'Entry Overwritten';
+                submitText.textContent = 'Overwriting Entry...';
+            } else {
+                submitText.textContent = 'Processing New Entry...';
+            }
+
+            let newLog = null;
+            let finalTotal = 0;
+
+            if (anyFilesUploaded) {
+                // =========================================================
+                // PATH 1: BILL/ANALYSIS SUBMISSION (File Uploads Only)
+                // =========================================================
+                
+                let combinedSummary = [];
+                const analysisData = { 
+                    electricityUsage: 0, lpgUsage: 0, travel_flight: 0, travel_train: 0, 
+                    dietCategory: MOCK_BASELINES.DIET, 
+                };
+                
+                // Incorporate FILE Upload Analysis Results
+                for (const toolConfig of ANALYSIS_TOOLS) {
+                    const imageInput = document.getElementById(toolConfig.fileInputId);
+                    
+                    if (imageInput.files.length > 0) {
+                        const analysisResult = mockAnalyzeDocument(toolConfig.tool);
+
+                        // Aggregate Additive Fields
+                        analysisData.electricityUsage += analysisResult.electricityUsage;
+                        analysisData.lpgUsage += analysisResult.lpgUsage;
+                        analysisData.travel_flight += analysisResult.travel_flight;
+                        analysisData.travel_train += analysisResult.travel_train;
+
+                        // Overwrite Categorical Fields (Meal analysis is the only one that overwrites diet)
+                        if (toolConfig.tool === 'meals') {
+                            analysisData.dietCategory = analysisResult.dietCategory;
+                        }
+                        
+                        combinedSummary.push(`**${toolNames[toolConfig.tool]} Upload**: ${analysisResult.summary}`);
+                    }
+                }
+                
+                // Construct log using aggregated analysis data
+                const logData = {
+                    date: dateToLogMs,
+                    travel_car: 0, travel_suv: 0, travel_train: analysisData.travel_train, travel_flight: analysisData.travel_flight,
+                    electricityUsage: analysisData.electricityUsage, 
+                    lpgUsage: analysisData.lpgUsage,       
+                    dietCategory: analysisData.dietCategory,
+                    wasteCategory: form.wasteCategory.value, 
+                    fuelType: MOCK_BASELINES.FUEL_TYPE,
+                    vehicleLoad: MOCK_BASELINES.LOAD,
+                    source: 'File Analysis',
+                    userId: userMobileNumber 
+                };
+
+                const { total, breakdown } = calculateFootprint(logData);
+                finalTotal = total;
+                
+                newLog = {
+                    ...logData,
+                    totalFootprint: total,
+                    footprintBreakdown: breakdown,
+                    id: existingLogIndex > -1 ? allLogs[existingLogIndex].id : Date.now().toString() + Math.random().toString(36).substring(2, 9)
+                };
+                
+                
+                const finalSummaryText = `Analysis Complete. Total Footprint for ${entryDate}: **${total.toFixed(2)} kg CO2e**.<br><br>${combinedSummary.join('<br>')}`;
+                document.getElementById('analysis-result-data').querySelector('span').innerHTML = finalSummaryText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                document.getElementById('analysis-results').classList.remove('hidden');
+                
+                showModal("Analysis Success!", `${entryAction} saved for ${entryDate}! Total: ${total.toFixed(2)} kg CO2e.`);
+
+                // Clear Analysis Input Fields
+                form.travel_car.value = 0; // Also clear manual fields just in case
+                form.travel_suv.value = 0;
+                form.travel_train.value = 0;
+                form.travel_flight.value = 0;
+                clearFileInputs(); 
+
+            } else {
+                // =========================================================
+                // PATH 2: MANUAL SUBMISSION (Including Direct Distance Entry)
+                // =========================================================
+                
+                const logData = {
+                    date: dateToLogMs,
+                    travel_car: parseFloat(form.travel_car.value) || 0,
+                    travel_suv: parseFloat(form.travel_suv.value) || 0,
+                    travel_train: parseFloat(form.travel_train.value) || 0,
+                    travel_flight: parseFloat(form.travel_flight.value) || 0,
+                    electricityUsage: 0, 
+                    lpgUsage: 0,      
+                    dietCategory: form.dietCategory.value,
+                    wasteCategory: form.wasteCategory.value,
+                    fuelType: form.fuelType.value,
+                    vehicleLoad: form.vehicleLoad.value,
+                    source: 'Manual Entry',
+                    userId: userMobileNumber 
+                };
+                
+                const { total, breakdown } = calculateFootprint(logData);
+                finalTotal = total;
+
+                // Check for meaningful data 
+                const baseDietWaste = FACTORS['diet_' + logData.dietCategory] + FACTORS['waste_' + logData.wasteCategory];
+                if (logData.travel_car === 0 && logData.travel_suv === 0 && logData.travel_train === 0 && logData.travel_flight === 0 && total.toFixed(2) === baseDietWaste.toFixed(2)) {
+                    showModal("Input Required", "Manual log requires non-zero travel inputs or different diet/waste inputs than the default selection. Please enter some data.", true);
+                    submitBtn.disabled = false;
+                    loadingSpinner.classList.add('hidden');
+                    submitText.textContent = 'Process & Save Entry';
+                    return;
+                }
+                
+                newLog = {
+                    ...logData,
+                    totalFootprint: total,
+                    footprintBreakdown: breakdown,
+                    id: existingLogIndex > -1 ? allLogs[existingLogIndex].id : Date.now().toString() + Math.random().toString(36).substring(2, 9)
+                };
+                
+                showModal("Manual Save Success!", `${entryAction} saved for ${entryDate}! Total: ${total.toFixed(2)} kg CO2e.`);
+                
+                // Clear Manual Entry form fields after successful save
+                form.travel_car.value = 0;
+                form.travel_suv.value = 0;
+                form.travel_train.value = 0;
+                form.travel_flight.value = 0;
+                
+            } 
+            
+            // --- Coin Logic (Checks if new entry is better than the previous latest entry) ---
+            if (allLogs.length > 0) {
+                // Determine the previous footprint to compare against
+                let previousFootprint = null;
+                // If we are overwriting, look at the log that was second latest (if it exists)
+                if (existingLogIndex === 0 && allLogs.length > 1) {
+                    previousFootprint = allLogs[1].totalFootprint;
+                } else if (existingLogIndex > 0) {
+                     // If overwriting a log that is not the latest, compare to the latest one (index 0)
+                    previousFootprint = allLogs[0].totalFootprint;
+                } else if (existingLogIndex === -1) {
+                    // This is a brand new log. Compare against the current latest (index 0).
+                    previousFootprint = allLogs[0].totalFootprint;
+                }
+                
+                // Only reward if we have a previous footprint to compare against
+                if (previousFootprint !== null && finalTotal < previousFootprint) {
+                    userMetaData.coinBalance += 5; // Reward for improvement
+                    _saveUserMetaData();
+                    showModal("Streak Bonus!", `You earned 5 Green Coins for reducing your footprint (from ${previousFootprint.toFixed(2)} kg)! New Balance: ${userMetaData.coinBalance}`, false);
+                }
+            }
+
+            // Finally, commit the log
+            commitLog(newLog, existingLogIndex);
+
+            // --- Final Cleanup ---
+            submitText.textContent = 'Process & Save Entry';
+            loadingSpinner.classList.add('hidden');
+            submitBtn.disabled = false;
+            
+            // Direct to summary page after any successful save
+            switchView('summary-page'); 
+
+            updateRestrictionStatus(); // Update status message
+        };
+
+        document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+        document.getElementById('logout-btn').addEventListener('click', handleLogout); 
+        document.getElementById('login-btn').addEventListener('click', handleLogin);
+
+        // Removed document.getElementById('analyze-drive-btn').addEventListener('click', handleDriveAnalysis);
+
+        document.getElementById('mobile-number-input').addEventListener('keypress', (e) => {
+             if (e.key === 'Enter') handleLogin();
+        });
+
+
+        document.querySelectorAll('#main-nav .tab-button').forEach(button => {
+            button.addEventListener('click', (e) => {
+                if (e.target.id !== 'logout-btn') {
+                    switchView(e.currentTarget.dataset.view);
+                }
+            });
+        });
+
+        // Listener for the new unified submission button
+        document.getElementById('footprint-form').addEventListener('submit', handleUnifiedSubmission);
+
+        document.getElementById('history-search-date').addEventListener('change', () => renderHistoryList(allLogs));
+        document.getElementById('compareBtn').addEventListener('click', compareFootprints);
+
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
